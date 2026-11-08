@@ -47,11 +47,10 @@ tools whose bin says `#!/usr/bin/env node` (astro, vitest) run on Bun too. The
 one exception is the Playwright test runner, which runs on Node (it does not
 support Bun) while the site under test is built and served by Bun.
 
-`markdown-it` is pinned to `^14` on purpose. Slidev uses `@comark/markdown-it`,
-which imports `markdown-it/lib/token.mjs` (gone in 15). npm nests a 14 under
-`@slidev/cli`, but Bun's hoisted install gives it the top-level copy, so a
-top-level 15 breaks every deck build. Don't bump it until `@comark/markdown-it`
-supports 15.
+`markdown-it` 15 requires Slidev ≥ 53.1.0, which updates
+`@comark/markdown-it` to support it. Older Slidev releases import
+`markdown-it/lib/token.mjs` (gone in 15), so Bun's hoisted install breaks
+deck builds with that combination. Keep the CLI and parser on the same release.
 
 TypeScript is intentionally installed side by side: `@typescript/native` provides
 the TypeScript 7 `tsc` binary used explicitly by `bun run typecheck`, while
