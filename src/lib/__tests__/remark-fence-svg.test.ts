@@ -116,7 +116,7 @@ describe('real compilers', () => {
     try {
       const node = await compile('d2', 'client -> server -> database');
       expect(node.value).toContain('content-svg d2-svg');
-      expect(node.value).toContain('data-d2-version="v0.9.0"');
+      expect(node.value).toContain('data-d2-version="v0.12.0"');
       expect(node.value).toContain('client');
       expect(node.value).toContain('<path');
       expect(node.value).not.toContain('diagram-error');
@@ -133,7 +133,7 @@ describe('real compilers', () => {
     expect(node.value).not.toContain('#CDD6F4');
     // The canvas rect is gone; D2's literal light palette stays for the PDF.
     expect(node.value).not.toMatch(/<rect\b[^>]*class="\s*fill-N7"[^>]*stroke-width="0"/);
-    expect(node.value).toContain('.fill-N1{fill:#0A0F25;}');
+    expect(node.value).toMatch(/\.fill-N1\{fill:#0A0F25;?\}/);
   }, 30_000);
 
   it('d2: a chosen light theme keeps D2 palettes, with the default dark one', async () => {
