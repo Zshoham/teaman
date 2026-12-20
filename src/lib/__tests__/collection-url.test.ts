@@ -1,7 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { readCollectionFilters, readCollectionView, writeCollectionFilters } from '../collection-url';
+import { readCollectionFilters, readCollectionView, tagHref, writeCollectionFilters } from '../collection-url';
 
 describe('collection URLs', () => {
+  it.each([
+    ['note', '/vault/notes/'],
+    ['reference', '/vault/references/'],
+    ['daily', '/vault/'],
+    ['decision', '/vault/'],
+  ] as const)('links a %s tag to the matching filtered list under the site base', (type, path) => {
+    const tag = 'C++ & #שלום/a,b';
+    const url = new URL(tagHref('/vault/', type, tag), 'https://example.com');
+    expect(url.pathname).toBe(path);
+    const filters = readCollectionFilters(url.searchParams);
+    expect(filters.map(rule => [rule.field, rule.values])).toEqual([
+      ...(path === '/vault/' ? [['type', [type]]] : []),
+      ['tag', [tag]],
+    ]);
+  });
+
   it('round-trips multiple values and operators without losing unrelated parameters or fragments', () => {
     const rules = [
       { field: 'tag', operator: 'is_any_of', values: ['a,b', 'C++', 'עברית'] },

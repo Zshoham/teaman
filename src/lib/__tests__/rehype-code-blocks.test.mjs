@@ -36,6 +36,8 @@ describe('rehypeCodeBlocks', () => {
       dataCodeBlock: '',
       dataLanguage: 'typescript',
     });
+    // The toolbar is chrome: kept out of the search index.
+    expect(toolbar.properties).toHaveProperty('dataPagefindIgnore', '');
     expect(language.children[0].value).toBe('typescript');
     expect(button.properties).toMatchObject({
       type: 'button',

@@ -1,9 +1,11 @@
 ---
+import { TagLink } from '@/components/TagLink';
 import SourceActions from '../SourceActions.astro';
 import { render } from 'astro:content';
 import type { DailyEntry } from '../../lib/dailies';
 import { WEEKDAY_LONG, dayAnchor } from '../../lib/dailies';
 import { fmtLongDay } from '../../lib/format';
+import { SEARCH_BODY } from '../../lib/search-markup.mjs';
 
 interface Props {
   day: DailyEntry;
@@ -19,7 +21,7 @@ const { Content } = await render(day.entry);
 
 <section
   class:list={[
-    'scroll-mt-24 pt-14 md:pt-[72px]',
+    'scroll-mt-[calc(var(--header-h)+7rem)] pt-14 md:pt-[72px]',
     { 'pt-6 md:pt-8': isFirst },
   ]}
   id={dayAnchor(day.date)}
@@ -34,14 +36,14 @@ const { Content } = await render(day.entry);
     <span class="mt-2.5 block font-mono text-meta uppercase tracking-label text-faint">{longDate}</span>
   </header>
 
-  <div class="prose">
+  <div class="prose" {...SEARCH_BODY}>
     <Content />
   </div>
 
   <div class="mt-7 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
     <div class="flex min-w-0 flex-wrap gap-3">
       {day.tags.map(tag => (
-        <span class="font-mono text-meta tracking-wide text-faint">#{tag}</span>
+        <TagLink type="daily" tag={tag} />
       ))}
     </div>
     <SourceActions entry={day.entry} />

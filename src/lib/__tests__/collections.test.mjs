@@ -49,23 +49,15 @@ describe('CONTENT_DIRS', () => {
 });
 
 describe('pagefindGlob', () => {
-  it('crawls the home page, the deck index, and every fully-rendered section', () => {
-    expect(pagefindGlob()).toBe(
-      '{index.html,slides/index.html,{daily,guides,notes,references}/**/*.html}',
-    );
-  });
-
-  it('leaves out types whose content is not in the crawled HTML', () => {
-    const glob = pagefindGlob();
-    // The trailing `{...}/**/*.html` group is what gets crawled recursively.
-    const recursive = glob.match(/\{([^{}]*)\}\/\*\*\/\*\.html/)?.[1].split(',');
-
-    // Slidev decks are JS-rendered and ADR bodies only exist once a modal
-    // opens; both are fed in as custom records instead, so neither type may
-    // appear as a recursively-crawled section.
-    expect(recursive).not.toContain('slides');
-    expect(recursive).not.toContain('decisions');
-    expect(glob).not.toMatch(/decisions/);
+  it('includes nested documents and excludes listings and custom-record types', () => {
+    const glob = new Bun.Glob(pagefindGlob());
+    for (const path of ['daily/2026-04-26', 'guides/book', 'guides/book/chapter', 'notes/a/b', 'references/book']) {
+      expect(glob.match(path + '/index.html')).toBe(true);
+    }
+    for (const path of ['index.html', 'slides/index.html', 'notes/index.html', 'guides/index.html',
+      'daily/index.html', 'references/index.html', 'decisions/index.html', 'slides/talk/index.html']) {
+      expect(glob.match(path)).toBe(false);
+    }
   });
 });
 

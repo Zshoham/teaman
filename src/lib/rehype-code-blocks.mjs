@@ -11,6 +11,8 @@
  * replace their `<pre>` contents with SVG on the client.
  */
 
+import { SEARCH_IGNORE_PROPERTIES } from './search-markup.mjs';
+
 function hasClass(node, name) {
   // Hand-authored HAST normally uses `className`; Astro's Shiki replacement is
   // parsed from an HTML string and currently carries the literal `class` key.
@@ -50,7 +52,8 @@ function wrapCodeBlock(pre, language) {
     dataLanguage: language,
     ...(BOX_DRAWING.test(textContent(pre)) ? { dataBoxDrawing: '' } : {}),
   }, [
-    element('div', { className: ['code-block-toolbar'] }, [
+    // The toolbar is interface, not code: kept out of search excerpts.
+    element('div', { className: ['code-block-toolbar'], ...SEARCH_IGNORE_PROPERTIES }, [
       element('span', { className: ['code-block-language'] }, [text(language)]),
       element('button', {
         type: 'button',

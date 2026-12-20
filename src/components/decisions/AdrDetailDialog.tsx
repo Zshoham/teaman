@@ -1,3 +1,4 @@
+import { TagLink } from '@/components/TagLink';
 import { MarkdownSource } from '../MarkdownSource';
 import { useEffect, useState } from "react";
 import { ArrowLeftIcon, ArrowRightIcon, Maximize2Icon, Minimize2Icon } from "lucide-react";
@@ -83,13 +84,8 @@ export function AdrDetailDialog({
                 )}
                 <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                   <div className="flex min-w-0 flex-wrap gap-[7px]">
-                    {shown.tags.map((t) => (
-                      <span
-                        key={t}
-                        className="font-mono text-meta tracking-wide text-faint before:opacity-50 before:content-['#']"
-                      >
-                        {t}
-                      </span>
+                    {shown.tags.map((tag) => (
+                      <TagLink key={tag} type="decision" tag={tag} />
                     ))}
                   </div>
                   <MarkdownSource key={shown.sourceHref} href={shown.sourceHref} filename={shown.sourceFilename} />

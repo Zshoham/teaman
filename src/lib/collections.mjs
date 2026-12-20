@@ -26,9 +26,7 @@
  * @property {string|null} emptyMessage  Shown in place of an empty index page;
  *   null for types with no `CollectionIndex` page of their own.
  * @property {boolean} index    Has a `/<route>/` index page listing entries.
- * @property {'all'|'index'|'none'} crawl  How Pagefind indexes the built HTML:
- *   every page, the section index only, or nothing (the type feeds Pagefind
- *   custom records instead, because its content is not in the crawled HTML).
+ * @property {'all'|'none'} crawl  Scan the collection's entry pages or use custom records.
  * @property {'grouped'|'standalone'|null} nav  Where the header link sits, or
  *   null for a type with no nav section. Grouped sections collapse into the
  *   mobile dropdown.
@@ -101,10 +99,8 @@ export const COLLECTIONS = [
     units: 'decks',
     emptyMessage: 'no slide decks yet.',
     index: true,
-    // Each deck is a Slidev SPA whose body is JS-rendered, so only the
-    // Astro-rendered deck list is crawlable; decks enter the index as custom
-    // records built from their markdown.
-    crawl: 'index',
+    // Slidev SPAs enter search through custom Markdown records.
+    crawl: 'none',
     nav: 'grouped',
   },
   {
@@ -157,13 +153,11 @@ export function assertCoversTypes(table, name) {
 }
 
 /**
- * The Pagefind `addDirectory` glob over the built site: the home page plus
- * whatever each collection exposes as crawlable HTML.
+ * Require at least one segment below the collection route. This excludes
+ * listings even if the vault has no data-pagefind-body markers (e.g. decks
+ * only), while the recursive suffix includes nested documents and chapters.
  */
 export function pagefindGlob() {
   const all = COLLECTIONS.filter(c => c.crawl === 'all').map(c => c.route).sort();
-  const indexOnly = COLLECTIONS.filter(c => c.crawl === 'index')
-    .map(c => `${c.route}/index.html`)
-    .sort();
-  return `{index.html,${indexOnly.join(',')}${indexOnly.length ? ',' : ''}{${all.join(',')}}/**/*.html}`;
+  return `{${all.join(',')}}/*/**/index.html`;
 }

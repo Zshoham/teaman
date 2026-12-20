@@ -1,0 +1,17 @@
+---
+/**
+ * Names a page's search result explicitly (see `lib/search-markup.mjs`).
+ * Hidden, so it is neither seen nor read aloud; Pagefind reads its text as the
+ * `title` metadata wherever on the page it sits.
+ */
+import { searchTitle } from '../../lib/search-markup.mjs';
+
+interface Props {
+  /** Most specific first, e.g. a chapter then its guide. */
+  parts: (string | null | undefined)[];
+}
+
+const title = searchTitle(...Astro.props.parts);
+---
+
+<span hidden data-pagefind-ignore data-pagefind-meta="title">{title}</span>

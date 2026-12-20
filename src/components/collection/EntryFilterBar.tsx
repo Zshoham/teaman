@@ -36,12 +36,6 @@ interface Props {
   entries: FilterableEntry[];
   /** Unit named in the "N of M" readout — "notes" on a per-collection index. */
   resultLabel?: string;
-  /**
-   * Field to open as a chip on load. A per-collection index has only the Tag
-   * field left, so hiding it behind an "add filter" menu of one entry is pure
-   * friction — the chip is shown ready to pick from instead.
-   */
-  preselectField?: string;
 }
 
 function titleCase(value: string): string {
@@ -78,18 +72,13 @@ export function EntryFilterBar({
   topics,
   entries,
   resultLabel = 'entries',
-  preselectField,
 }: Props) {
   'use memo';
 
-  // An empty rule matches everything (see `matchesFilterRules`), so the chip
-  // starts as a value picker rather than a filter. Fixed id: `createFilter`
-  // randomises one, which would differ between SSR and hydration.
-  const [filters, setFilters] = useState<Filter<string>[]>(() =>
-    preselectField
-      ? [{ id: `preselect-${preselectField}`, field: preselectField, operator: 'is_any_of', values: [] }]
-      : [],
-  );
+  // A per-collection index is left with only the Tag field, which the shared
+  // bar shows at rest as a compact "Filter by tag" trigger (see
+  // `compactFilterField`); clearing the rule returns it there.
+  const [filters, setFilters] = useState<Filter<string>[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const restoreView = useRef(true);
@@ -99,15 +88,13 @@ export function EntryFilterBar({
       const saved = readCollectionFilters(new URLSearchParams(location.search))
         .filter(rule => rule.field !== 'type' || filterTabs.length > 1);
       restoreView.current = true;
-      setFilters(saved.length ? saved : preselectField
-        ? [{ id: `preselect-${preselectField}`, field: preselectField, operator: 'is_any_of', values: [] }]
-        : []);
+      setFilters(saved);
       setReady(true);
     };
     restore();
     window.addEventListener('popstate', restore);
     return () => window.removeEventListener('popstate', restore);
-  }, [preselectField, filterTabs.length]);
+  }, [filterTabs.length]);
   const fields = (() => {
     const next: FilterFieldConfig<string>[] = [];
 
@@ -164,20 +151,18 @@ export function EntryFilterBar({
     };
     root.addEventListener(ENTRY_FILTER_TERM_EVENT, handleTerm);
     const clear = () => {
-      setFilters(preselectField
-        ? [{ id: `preselect-${preselectField}`, field: preselectField, operator: 'is_any_of', values: [] }]
-        : []);
-      root.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+      setFilters([]);
+      root.querySelector<HTMLElement>('[data-filter-trigger], button')?.focus({ preventScroll: true });
     };
     root.addEventListener(ENTRY_FILTER_CLEAR_EVENT, clear);
     return () => {
       root.removeEventListener(ENTRY_FILTER_TERM_EVENT, handleTerm);
       root.removeEventListener(ENTRY_FILTER_CLEAR_EVENT, clear);
     };
-  }, [preselectField]);
+  }, []);
 
   const handleChange = (next: Filter<string>[]) => {
-    setFilters(retainMeaningfulRules(next, { keepField: preselectField }));
+    setFilters(retainMeaningfulRules(next));
   };
 
   return (
@@ -187,14 +172,15 @@ export function EntryFilterBar({
         filters={filters}
         fields={fields}
         onChange={handleChange}
-        allowMultiple={!preselectField}
         resultCount={filteredEntries.length}
         totalCount={entries.length}
         resultLabel={resultLabel}
         actions={
           <button
             type="button"
-            className="inline-flex cursor-pointer items-center gap-1 border-b border-primary bg-transparent py-0.5 font-mono text-meta text-foreground hover:text-primary"
+            // The pseudo-element widens the hit area to ~34px without moving
+            // the underline the toggle is drawn as.
+            className="relative inline-flex cursor-pointer items-center gap-1 border-b border-primary bg-transparent py-0.5 font-mono text-meta-lg text-foreground after:absolute after:-inset-x-2.5 after:-inset-y-2 hover:text-primary"
             data-sort-toggle
             aria-label="Sort: newest first"
           >

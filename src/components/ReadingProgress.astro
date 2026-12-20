@@ -1,0 +1,46 @@
+<div
+  hidden
+  id="reading-progress"
+  class="pointer-events-none absolute inset-x-0 -bottom-px h-0.5 origin-left bg-primary"
+  role="progressbar"
+  aria-label="Document reading progress"
+  aria-valuenow="0"
+></div>
+
+<script>
+  const content = document.querySelector<HTMLElement>('[data-reading-content]');
+  const bar = document.getElementById('reading-progress');
+  if (content && bar) {
+    let start = 0;
+    let distance = 0;
+    let lastPercent = -1;
+
+    const update = () => {
+      if (bar.hidden) return;
+      const fraction = Math.min(1, Math.max(0, (window.scrollY - start) / distance));
+      bar.style.transform = `scaleX(${fraction})`;
+      const percent = Math.round(fraction * 100);
+      if (percent !== lastPercent) {
+        bar.setAttribute('aria-valuenow', String(percent));
+        lastPercent = percent;
+      }
+    };
+
+    // Measure only the prose box, never its offscreen reference chapters.
+    // Finish when the last line is visible, before any next-chapter controls.
+    const measure = () => {
+      const rect = content.getBoundingClientRect();
+      const headerHeight = bar.parentElement!.offsetHeight;
+      start = window.scrollY + rect.top - headerHeight;
+      distance = rect.height - (window.innerHeight - headerHeight);
+      bar.hidden = distance < window.innerHeight / 2;
+      if (!bar.hidden) update();
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(content);
+    observer.observe(document.body);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', update, { passive: true });
+    measure();
+  }
+</script>

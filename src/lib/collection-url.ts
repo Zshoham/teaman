@@ -1,3 +1,4 @@
+import { collectionFor, type EntryType } from './collections.mjs';
 import { coalesceFilterRules, retainMeaningfulRules, type FilterRule } from './filter-rules';
 
 const operators: Record<string, readonly string[]> = {
@@ -7,6 +8,15 @@ const operators: Record<string, readonly string[]> = {
 
 function parameter(field: string, operator: string): string {
   return operator === 'is_any_of' ? field : `${field}.${operator}`;
+}
+
+/** Dailies and decisions have dedicated readers, so filter their entries on the home feed. */
+export function tagHref(base: string, type: EntryType, tag: string): string {
+  const collection = collectionFor(type);
+  const params = new URLSearchParams();
+  if (!collection.index) params.set(parameter('type', 'is_any_of'), type);
+  params.set(parameter('tag', 'is_any_of'), tag);
+  return `${base}${collection.index ? collection.route + '/' : ''}?${params}`;
 }
 
 /** Repeated parameters keep multi-select values unambiguous, including commas. */

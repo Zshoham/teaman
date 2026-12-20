@@ -27,7 +27,7 @@ const title = collection.route.charAt(0).toUpperCase() + collection.route.slice(
   <PromptHeading title={title} dir={collection.route} />
   <CollectionIndex
     entries={entries}
-    resultLabel={collection.units}
+    resultLabel={entries.length === 1 ? collection.unit : collection.units}
     emptyMessage={collection.emptyMessage ?? undefined}
   />
 </Layout>

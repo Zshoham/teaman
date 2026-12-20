@@ -1,11 +1,30 @@
+import {
+  BookOpenIcon,
+  CalendarDaysIcon,
+  FileTextIcon,
+  LibraryBigIcon,
+  PresentationIcon,
+  ScaleIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { TYPE_LABEL, type Entry } from "@/lib/entries";
 import { fmtDate } from "@/lib/format";
+
+const TYPE_ICON: Record<Entry["type"], LucideIcon> = {
+  note: FileTextIcon,
+  reference: LibraryBigIcon,
+  daily: CalendarDaysIcon,
+  guide: BookOpenIcon,
+  slides: PresentationIcon,
+  decision: ScaleIcon,
+};
 
 interface Props {
   entry: Entry;
 }
 
 export function EntryCard({ entry: e }: Props) {
+  const TypeIcon = TYPE_ICON[e.type];
   return (
     <article
       className="entry group py-7 [&:not([hidden])~&:not([hidden])]:border-t [&:not([hidden])~&:not([hidden])]:border-border"
@@ -17,10 +36,13 @@ export function EntryCard({ entry: e }: Props) {
       data-created={e.created}
       data-title={e.title.toLowerCase()}
     >
-      <div className="mb-2 flex items-baseline gap-3 font-mono text-meta">
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-meta-lg">
         <span className="tabular-nums text-faint">{fmtDate(e.updated)}</span>
-        <span className="text-primary">{TYPE_LABEL[e.type]}</span>
-        <span className="ml-auto tabular-nums whitespace-nowrap text-faint">{e.meta}</span>
+        <span className="inline-flex items-center gap-1.5 text-primary">
+          <TypeIcon size={14} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
+          {TYPE_LABEL[e.type]}
+        </span>
+        <span className="tabular-nums whitespace-nowrap text-faint">{e.meta}</span>
       </div>
       <h2 className="entry-title relative m-0 font-serif text-2xl leading-tight font-normal tracking-tight text-balance text-foreground md:text-[28px]">
         {/* Prompt-style row marker, hung in the page gutter on hover/focus. */}
@@ -30,7 +52,7 @@ export function EntryCard({ entry: e }: Props) {
         >
           ▶
         </span>
-        <a href={e.href} className="text-inherit no-underline hover:text-primary">
+        <a href={e.href} className="entry-title-link text-inherit no-underline hover:text-primary">
           {e.title}
         </a>
       </h2>
@@ -45,7 +67,7 @@ export function EntryCard({ entry: e }: Props) {
             <button
               key={tag}
               type="button"
-              className="cursor-pointer border-0 bg-transparent p-0 font-mono text-meta tracking-wide text-faint hover:text-primary"
+              className="entry-tag"
               data-tag={tag}
             >
               #{tag}

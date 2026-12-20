@@ -300,7 +300,8 @@
 }
 
 html, body { margin: 0; padding: 0; }
-html { overflow-x: clip; }
+html { overflow-x: clip; color-scheme: light; }
+html[data-theme='dark'] { color-scheme: dark; }
 body {
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
@@ -505,6 +506,24 @@ body {
 .week-strip-chips[data-more-before='true'] { --strip-fade-before: var(--strip-fade-start, var(--strip-fade)); }
 .week-strip-chips[data-more-after='true'] { --strip-fade-after: var(--strip-fade); }
 
+/* Feed card titles: a thin primary underline draws in from the left on
+   hover/focus. Painted as a background so it follows wrapped lines. */
+.entry-title-link {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  padding-bottom: 0.08em;
+  transition: background-size 280ms cubic-bezier(0.22, 1, 0.36, 1), color var(--motion-fast);
+}
+.entry-title-link:hover,
+.entry-title-link:focus-visible {
+  background-size: 100% 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .entry-title-link { transition: color var(--motion-fast); }
+}
+
 /* ── Home quick-links (src/components/home/QuickLinks.astro) ──────────
    Two treatments over one grid — `feature` (exactly one: the richest
    link) and `mid` — assigned by lib/bento.ts along with the column span.
@@ -539,14 +558,14 @@ body {
 .ql-watermark {
   position: absolute;
   color: var(--primary);
-  opacity: 0.1;
+  opacity: 0.14;
   pointer-events: none;
   font-size: var(--ql-glyph-size);
   transition: opacity var(--motion-normal) ease, transform 300ms ease;
 }
 .quick-link:hover .ql-watermark,
 .quick-link:focus-visible .ql-watermark {
-  opacity: 0.16;
+  opacity: 0.22;
   transform: rotate(-6deg) scale(1.04);
 }
 
@@ -571,14 +590,14 @@ body {
 .ql-ext {
   flex: none;
   color: var(--faint);
-  transition: color var(--motion-fast), transform var(--motion-normal) ease;
+  transition: color var(--motion-fast), transform var(--motion-normal) cubic-bezier(0.22, 1, 0.36, 1);
 }
 .quick-link:hover .ql-ext,
 .quick-link:focus-visible .ql-ext,
 .quick-chip:hover .ql-ext,
 .quick-chip:focus-visible .ql-ext {
   color: var(--primary);
-  transform: translate(1px, -1px);
+  transform: translate(2px, -2px);
 }
 
 .quick-link-feature {
@@ -1376,6 +1395,90 @@ pagefind-modal, pagefind-modal-trigger, pagefind-search, pagefind-searchbox {
   --pf-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.6);
 }
 
+/* Search results, in the modal. A result reads like a document entry: its
+   path in mono above a serif title, matches in the accent colour, and the
+   selected result (keyboard or pointer) marked by a left rule rather than a
+   fill. Its sections hang off a dashed rule under it, lighter than results,
+   so a page's sub-results never read as pages of their own. Pagefind's own
+   rules carry three-id specificity, hence !important. */
+pagefind-modal .pf-result-card {
+  padding: 12px 14px !important;
+  border-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 var(--radius) var(--radius) 0 !important;
+  border-left: 2px solid transparent !important;
+}
+pagefind-modal .pf-result-card:hover { background: var(--muted) !important; }
+pagefind-modal .pf-result-card:has([data-pf-selected]),
+pagefind-modal .pf-result-card:has(.pf-result-link:focus-visible) {
+  border-left-color: var(--primary) !important;
+  background: var(--muted) !important;
+}
+pagefind-modal .pf-result-title {
+  font-family: var(--font-serif) !important;
+  font-size: 1.0625rem !important;
+  font-weight: 600 !important;
+  line-height: 1.35 !important;
+}
+/* The result's URL path, which names its collection (notes/, guides/, ...).
+   `::after` is Pagefind's card-sized click target, so the path is `::before`. */
+pagefind-modal .pf-result-link::before {
+  content: attr(href);
+  display: block;
+  margin-bottom: 2px;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  font-weight: 400;
+  color: var(--faint);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+pagefind-modal .pf-result-link:hover { text-decoration: none !important; }
+pagefind-modal .pf-result-card:hover .pf-result-link,
+pagefind-modal .pf-result-card:has([data-pf-selected]) .pf-result-link { color: var(--primary) !important; }
+pagefind-modal .pf-result-excerpt {
+  margin-top: 6px !important;
+  font-size: 0.875rem !important;
+  line-height: 1.55 !important;
+}
+pagefind-modal :is(.pf-result-excerpt, .pf-heading-excerpt) mark {
+  color: var(--primary) !important;
+  font-weight: 600 !important;
+  background: color-mix(in oklab, var(--primary) 12%, transparent) !important;
+  border-radius: 2px;
+}
+pagefind-modal .pf-heading-chips {
+  gap: 0 !important;
+  margin: 0 0 4px 24px !important;
+  padding: 0 !important;
+  border-left: 1px dashed var(--border);
+}
+pagefind-modal .pf-heading-chip {
+  padding: 6px 12px !important;
+  border: 0 !important;
+  border-left: 2px solid transparent !important;
+  border-radius: 0 var(--radius) var(--radius) 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  margin-left: -1px;
+}
+pagefind-modal .pf-heading-chip:hover { background: var(--muted) !important; }
+pagefind-modal .pf-heading-chip:has([data-pf-selected]),
+pagefind-modal .pf-heading-chip:has(.pf-heading-link:focus-visible) {
+  border-left-color: var(--primary) !important;
+  background: var(--muted) !important;
+}
+pagefind-modal .pf-heading-link {
+  font-size: var(--text-meta-lg) !important;
+  font-weight: 500 !important;
+  color: var(--muted-foreground) !important;
+}
+pagefind-modal .pf-heading-link::before { color: var(--primary) !important; font-family: var(--font-mono); }
+pagefind-modal .pf-heading-chip:has([data-pf-selected]) .pf-heading-link { color: var(--foreground) !important; }
+pagefind-modal .pf-heading-excerpt { font-size: 0.8125rem !important; }
+
 /* Pagefind replaces the fallback button when it upgrades. Keep its generated
    trigger at the same size so hydration cannot change the header layout.
    Its stylesheet uses elevated specificity, so these overrides need !important. */
@@ -1383,8 +1486,7 @@ pagefind-modal, pagefind-modal-trigger, pagefind-search, pagefind-searchbox {
    cascade layer, which beats every Tailwind utility on it — so its size lives
    here: an icon below md, a fixed box on the tablet header, then the side
    column's width. It may shrink there (it would otherwise hold its content
-   width and push into the nav), dropping the shortcut chip before the label
-   has to truncate. */
+   width and push into the nav), shortening the visible prompt when space is tight. */
 #site-header pagefind-modal-trigger {
   --pf-input-height: 34px;
   min-width: 0;
@@ -1392,8 +1494,15 @@ pagefind-modal, pagefind-modal-trigger, pagefind-search, pagefind-searchbox {
 }
 @media (width >= 48rem) { #site-header pagefind-modal-trigger { width: 14rem; } }
 @media (width >= 64rem) { #site-header pagefind-modal-trigger { width: 100%; max-width: 15rem; } }
-@container (width < 14rem) {
-  #site-header .pf-trigger-shortcut { display: none !important; }
+/* Pagefind binds Ctrl/Cmd+K too. Keep the compact slash hint used before hydration. */
+#site-header .pf-trigger-key { display: none !important; }
+#site-header .pf-trigger-shortcut::after {
+  content: '/';
+  padding: 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--faint);
+  font: var(--text-meta-sm)/1 var(--font-mono);
 }
 #site-header .pf-trigger-btn {
   min-width: 0;
@@ -1431,6 +1540,9 @@ pagefind-modal, pagefind-modal-trigger, pagefind-search, pagefind-searchbox {
   #site-header .pf-trigger-text { font-size: 0 !important; color: var(--muted-foreground) !important; }
   #site-header .pf-trigger-text::after { content: 'grep the vault'; font-size: var(--text-meta-lg); }
 }
+@container (width < 11.5rem) {
+  #site-header .pf-trigger-text::after { content: 'grep'; }
+}
 /* Below md the trigger is an icon button, round like the tool buttons
    beside it, with the glyph centred and sized to match theirs. */
 @media (width < 48rem) {
@@ -1443,4 +1555,27 @@ pagefind-modal, pagefind-modal-trigger, pagefind-search, pagefind-searchbox {
   #site-header .pf-trigger-icon { width: 18px !important; height: 18px !important; }
   #site-header .pf-trigger-text,
   #site-header .pf-trigger-shortcut { display: none !important; }
+}
+
+/* List filter buttons and links back to filtered lists share the same affordance. */
+.entry-tag {
+  display: inline-block;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.375rem;
+  border-radius: 0.25rem;
+  font: var(--text-meta-lg)/1.25rem var(--font-mono);
+  overflow-wrap: anywhere;
+  color: var(--muted-foreground);
+  text-decoration: underline dotted color-mix(in oklab, currentColor 65%, transparent);
+  text-underline-offset: 0.25em;
+  cursor: pointer;
+}
+.entry-tag:is(:hover, :focus-visible, .is-active) {
+  color: var(--primary);
+  background: var(--muted);
+  text-decoration: underline;
+}
+.entry-tag:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }

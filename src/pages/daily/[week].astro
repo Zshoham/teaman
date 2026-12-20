@@ -2,6 +2,7 @@
 import Layout from '../../layouts/Layout.astro';
 import { WeekStrip } from '../../components/daily/WeekStrip';
 import DaySection from '../../components/daily/DaySection.astro';
+import SearchTitle from '../../components/search/SearchTitle.astro';
 import { loadDailyWeeks } from '../../lib/dailies';
 import type { DailyWeekShape } from '../../lib/dailies-shared';
 import { fmtDayRange } from '../../lib/format';
@@ -25,10 +26,11 @@ const docTitle = `daily — ${fmtDayRange(week.start, week.end)}`;
 ---
 
 <Layout title={docTitle}>
-  <WeekStrip weeks={stripWeeks} currentId={week.id} client:load />
+  <WeekStrip weeks={stripWeeks} currentId={week.id} dates={week.days.map(day => day.date)} client:load />
 
   <article class="mx-auto max-w-[var(--measure)]" aria-label={`Daily notes for ${caption}`}>
     <h1 class="pt-10 pb-2 text-center font-mono text-meta font-normal uppercase tracking-label text-faint">Daily notes, {caption}</h1>
+    <SearchTitle parts={[`Daily notes, ${caption}`]} />
 
     {week.days.map((day, i) => (
       <DaySection day={day} isFirst={i === 0} />

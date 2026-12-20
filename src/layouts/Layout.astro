@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import '../styles/diagram-viewer.css';
 import { SITE_CONFIG } from '../config';
 import SiteHeader from '../components/SiteHeader.astro';
 import { engineVersion } from '../lib/build-env.mjs';
@@ -81,6 +82,11 @@ const themeCss = SITE_CONFIG.theme
     // multi-megabyte PlantUML engine) when the page has none.
     import { initPlantuml } from '../scripts/plantuml';
     initPlantuml();
+  </script>
+
+  <script>
+    import { initDiagramViewer } from '../scripts/diagram-viewer';
+    initDiagramViewer();
   </script>
 
   <script>

@@ -1,5 +1,6 @@
 ---
 import { SITE_CONFIG } from '../config';
+import ReadingProgress from './ReadingProgress.astro';
 import { ThemeToggle } from './ThemeToggle';
 import { NavMenu } from './NavMenu';
 import { Whiteboard } from './Whiteboard';
@@ -105,6 +106,7 @@ const bracketClass = (id: string) => [
     </span>
     <ThemeToggle client:load />
   </div>
+  <ReadingProgress />
 </header>
 
 <script>

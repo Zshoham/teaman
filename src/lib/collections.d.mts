@@ -21,7 +21,7 @@ export interface CollectionMeta {
   /** Has a `/<route>/` index page listing entries. */
   index: boolean;
   /** How Pagefind indexes the built HTML for this type. */
-  crawl: 'all' | 'index' | 'none';
+  crawl: 'all' | 'none';
   /** Where the header link sits, or null for a type with no nav section. */
   nav: 'grouped' | 'standalone' | null;
 }

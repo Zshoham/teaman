@@ -1,3 +1,4 @@
+import { readerLinkClass } from '@/components/reader-link';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRightIcon, DownloadIcon, SearchIcon, XIcon } from 'lucide-react';
 
@@ -105,12 +106,10 @@ function TocBranchImpl({
         href={`#${node.slug}`}
         aria-current={isCurrent ? 'location' : undefined}
         className={cn(
-          'min-w-0 flex-1 rounded-md border-l-2 py-1.5 font-serif text-sm leading-snug no-underline transition-colors',
+          readerLinkClass(isCurrent),
+          'flex-1',
           headingIndent(node.depth),
           hasChildren ? 'pr-1' : 'pr-2',
-          isCurrent
-            ? 'border-primary bg-muted text-foreground'
-            : 'border-transparent text-muted-foreground hover:bg-muted hover:text-foreground',
         )}
       >
         {node.text}
@@ -380,7 +379,6 @@ export function ReferenceReader({ headings, pdfHref }: Props) {
   const desktopRailAnchorRef = useRef<HTMLDivElement>(null);
   const desktopRailRef = useRef<HTMLElement>(null);
   const mobileNavRef = useRef<HTMLDetailsElement>(null);
-  const progressRef = useRef<HTMLDivElement>(null);
   const sectionsRef = useRef<ReferenceSection[] | null>(null);
   const [sections, setSections] = useState<ReferenceSection[]>([]);
   const [ready, setReady] = useState(false);
@@ -485,7 +483,6 @@ export function ReferenceReader({ headings, pdfHref }: Props) {
     };
 
     let frame = 0;
-    let lastPercent = -1;
     const updatePosition = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
@@ -501,7 +498,6 @@ export function ReferenceReader({ headings, pdfHref }: Props) {
         const railVisible = Boolean(desktopRailAnchor?.offsetParent && desktopRail?.offsetParent);
         const anchorRect = railVisible ? desktopRailAnchor!.getBoundingClientRect() : null;
         const activeSlug = activeSlugAt(threshold) ?? headings[0]?.slug;
-        const contentRect = content?.getBoundingClientRect() ?? null;
 
         if (anchorRect && desktopRail) {
           const railTop = Math.max(headerHeight + 24, anchorRect.top);
@@ -510,22 +506,6 @@ export function ReferenceReader({ headings, pdfHref }: Props) {
           desktopRail.style.height = `${Math.min(viewportHeight, anchorHeight)}px`;
         }
         setCurrentSlug(activeSlug);
-
-        if (!contentRect) return;
-        // The progress bar changes on nearly every frame. Writing it straight
-        // to the node keeps scrolling from re-rendering the table of contents.
-        const distance = Math.max(1, contentRect.height - window.innerHeight * 0.55);
-        const percent = Math.round(
-          Math.min(1, Math.max(0, (threshold - contentRect.top) / distance)) * 100,
-        );
-        if (percent !== lastPercent) {
-          lastPercent = percent;
-          const bar = progressRef.current;
-          if (bar) {
-            bar.style.width = `${percent}%`;
-            bar.setAttribute('aria-valuenow', String(percent));
-          }
-        }
       });
     };
 
@@ -541,17 +521,6 @@ export function ReferenceReader({ headings, pdfHref }: Props) {
 
   return (
     <>
-      <div
-        ref={progressRef}
-        className="fixed top-0 left-0 z-40 h-0.5 bg-primary transition-[width] duration-100 motion-reduce:transition-none"
-        style={{ width: '0%' }}
-        role="progressbar"
-        aria-label="Document reading progress"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={0}
-      />
-
       {/* The narrow-screen rail duplicates a table of contents that is ~750
           nodes on a large reference, and it is `lg:hidden` for most readers.
           Mounting it on first open keeps that cost off the initial page. */}

@@ -9,6 +9,8 @@ import SourceActions from '../../components/SourceActions.astro';
 import DocMeta from '../../components/DocMeta.astro';
 import { loadGuides, type GuidePage } from '../../lib/guides';
 import { readingTimeMeta, wordCount, wordMeta } from '../../lib/text';
+import SearchTitle from '../../components/search/SearchTitle.astro';
+import { SEARCH_BODY } from '../../lib/search-markup.mjs';
 
 export async function getStaticPaths() {
   // `loadGuides` fails the build on a guide it cannot serve, as a broken
@@ -46,14 +48,15 @@ const words = wordCount(entry.body ?? '');
 
       <div class="min-w-0 max-w-[var(--measure)]">
         <header class="mb-8">
-          <p class="guide-eyebrow m-0 font-mono text-meta uppercase tracking-label text-faint">guide · chapter {idx + 1} of {guide.chapters.length}</p>
-          <h1 class="guide-title doc-title mt-3">{currentTitle}</h1>
+          <p class="guide-eyebrow hidden lg:block m-0 font-mono text-meta uppercase tracking-label text-faint">guide · chapter {idx + 1} of {guide.chapters.length}</p>
+          <h1 class="guide-title doc-title m-0 lg:mt-3">{currentTitle}</h1>
+          <SearchTitle parts={[currentTitle, guide.title]} />
           <DocMeta class="mt-4" items={[wordMeta(words), readingTimeMeta(words)]}>
             <SourceActions slot="actions" entry={entry} />
           </DocMeta>
         </header>
 
-        <div class="prose">
+        <div data-reading-content class="prose" {...SEARCH_BODY}>
           <Content />
         </div>
 

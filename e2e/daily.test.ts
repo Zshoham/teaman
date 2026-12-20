@@ -36,6 +36,46 @@ test.describe('daily notes', () => {
     await expect(active).toHaveCount(1);
   });
 
+  test('day links skip missing entries and follow the reader through the week', async ({ page }) => {
+    await page.goto('/daily/2026-04-26/');
+    await expect(page.locator('[data-strip-chips]')).toHaveAttribute('data-more-after', /^(true|false)$/);
+    const strip = page.getByRole('group', { name: 'Days this week' });
+    await expect(strip.locator(':scope > *')).toHaveText(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+    await expect(strip.getByRole('link')).toHaveCount(5);
+    await expect(strip.locator('[aria-current="location"]')).toHaveText('Sun');
+
+    const monday = strip.getByRole('link', { name: /Monday/ });
+    await monday.press('Enter');
+    await expect(page).toHaveURL(/#day-2026-04-27$/);
+    await expect(monday).toHaveAttribute('aria-current', 'location');
+    await expect.poll(() => page.evaluate(() =>
+      document.querySelector('#day-2026-04-27 h2')!.getBoundingClientRect().top >=
+      document.querySelector('[data-week-strip]')!.getBoundingClientRect().bottom
+    )).toBe(true);
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(strip.locator('[aria-current="location"]')).toHaveText('Sat');
+  });
+
+  test('tall screens distinguish day links sharing the bottom scroll position', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 1440 });
+    await page.goto('/daily/2026-04-26/');
+    await expect(page.locator('[data-strip-chips]')).toHaveAttribute('data-more-after', /^(true|false)$/);
+    const strip = page.getByRole('group', { name: 'Days this week' });
+    for (const day of ['Sunday', 'Saturday', 'Friday']) {
+      const link = strip.getByRole('link', { name: new RegExp(day) });
+      await link.click();
+      await expect(link).toHaveAttribute('aria-current', 'location');
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(strip.locator('[aria-current="location"]')).toHaveText('Sun');
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(strip.locator('[aria-current="location"]')).toHaveText('Sat');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await strip.getByRole('link', { name: /Friday/ }).click();
+    await expect(strip.locator('[aria-current="location"]')).toHaveText('Fri');
+  });
+
   test('archive popover opens, closes on Escape, lists weeks with notes', async ({ page }) => {
     await gotoLatestWeek(page);
 

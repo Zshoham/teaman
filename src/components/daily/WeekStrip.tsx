@@ -1,20 +1,24 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-import { weekHref, type DailyWeekShape } from "@/lib/dailies-shared";
-import { fmtDayRange, fmtWeeksAgo } from "@/lib/format";
+import {
+  addDays, dateFromIsoDate, dayAnchor, localIsoDate, SHORT_FROM_INDEX,
+  WEEKDAY_LONG, weekHref, type DailyWeekShape,
+} from "@/lib/dailies-shared";
+import { fmtDate, fmtDayRange, fmtWeeksAgo } from "@/lib/format";
 import { stripLeadingFade, stripRestingLeft } from "@/lib/week-strip";
 import { DatePicker } from "./DatePicker";
 
 interface Props {
   weeks: DailyWeekShape[];
   currentId: string;
+  dates: string[];
 }
 
-export function WeekStrip({ weeks, currentId }: Props) {
+export function WeekStrip({ weeks, currentId, dates }: Props) {
   const currentIdx = weeks.findIndex((w) => w.id === currentId);
   const prev = currentIdx >= 0 && currentIdx < weeks.length - 1 ? weeks[currentIdx + 1] : null;
   const next = currentIdx > 0 ? weeks[currentIdx - 1] : null;
@@ -148,6 +152,90 @@ export function WeekStrip({ weeks, currentId }: Props) {
 
         <DatePicker weeks={weeks} currentId={currentId} triggerClassName={navCls} />
       </div>
+      <DayStrip currentId={currentId} dates={dates} />
     </nav>
+  );
+}
+
+function DayStrip({ currentId, dates }: Pick<Props, "currentId" | "dates">) {
+  const start = dateFromIsoDate(currentId);
+  const [reading, setReading] = useState(dates[0]);
+  const row = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const strip = row.current;
+    if (!strip) return;
+    const sections = Array.from(document.querySelectorAll<HTMLElement>("section[data-day]"));
+    // Several day anchors can share the same scroll position near the end
+    // of a week. Honor the explicit destination until the reader moves on.
+    let destination: HTMLElement | undefined;
+    const sync = () => {
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      if (destination) {
+        const margin = parseFloat(getComputedStyle(destination).scrollMarginTop);
+        const target = window.scrollY + destination.getBoundingClientRect().top - margin;
+        if (Math.abs(window.scrollY - Math.min(maxScroll, Math.max(0, target))) <= 1) {
+          setReading(destination.dataset.day!);
+          return;
+        }
+        destination = undefined;
+      }
+      const top = strip.getBoundingClientRect().bottom;
+      const line = top + Math.min(120, (window.innerHeight - top) / 3);
+      const atEnd = window.scrollY > 0 && window.scrollY >= maxScroll - 1;
+      const section = atEnd ? sections.at(-1) : sections.findLast(el => el.getBoundingClientRect().top <= line);
+      setReading(section?.dataset.day ?? dates[0]);
+    };
+    const followHash = () => {
+      destination = sections.find(section => section.id === location.hash.slice(1));
+      sync();
+    };
+    // Navigating to the same hash again scrolls without a hashchange.
+    const repeatJump = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (link?.hash === location.hash) requestAnimationFrame(followHash);
+    };
+    followHash();
+    strip.addEventListener("click", repeatJump);
+    window.addEventListener("hashchange", followHash);
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    return () => {
+      strip.removeEventListener("click", repeatJump);
+      window.removeEventListener("hashchange", followHash);
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
+  }, [dates]);
+
+  return (
+    <div ref={row} className="mx-auto mt-2 grid max-w-xs grid-cols-7 text-center font-mono text-meta" role="group" aria-label="Days this week">
+      {SHORT_FROM_INDEX.map((weekday, index) => {
+        const day = addDays(start, index);
+        const date = localIsoDate(day);
+        const label = `${WEEKDAY_LONG[weekday]}, ${fmtDate(day)}`;
+        if (!dates.includes(date)) {
+          return <span key={date} className="pt-1 text-faint" title={`${label} — no entry`}>{weekday}</span>;
+        }
+        const active = date === reading;
+        return (
+          <a
+            key={date}
+            href={`#${dayAnchor(date)}`}
+            aria-label={label}
+            title={label}
+            aria-current={active ? "location" : undefined}
+            className={cn(
+              "flex flex-col items-center gap-1 rounded-md py-1 no-underline hover:bg-muted",
+              active ? "font-semibold text-primary" : "text-foreground",
+            )}
+          >
+            {weekday}
+            <span aria-hidden="true" className={cn("size-1.5 rounded-full", active ? "scale-125 bg-primary" : "bg-muted-foreground")} />
+          </a>
+        );
+      })}
+    </div>
   );
 }

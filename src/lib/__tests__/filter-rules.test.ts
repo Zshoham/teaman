@@ -57,9 +57,7 @@ describe('retainMeaningfulRules', () => {
     expect(retainMeaningfulRules(rules)).toEqual(rules);
   });
 
-  it('keeps a cleared chip for the preselected field so the picker stays put', () => {
-    const rules = [{ field: 'tag', operator: 'is_any_of', values: [] }];
-    expect(retainMeaningfulRules(rules, { keepField: 'tag' })).toEqual(rules);
-    expect(retainMeaningfulRules(rules, { keepField: 'type' })).toEqual([]);
+  it('drops a cleared rule, so a one-field bar returns to its compact trigger', () => {
+    expect(retainMeaningfulRules([{ field: 'tag', operator: 'is_any_of', values: [] }])).toEqual([]);
   });
 });

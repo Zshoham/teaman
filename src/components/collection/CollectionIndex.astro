@@ -15,13 +15,10 @@ interface Props {
 
 const { entries, resultLabel = 'entries', emptyMessage } = Astro.props;
 
-// A list scoped to one type gets `all` only, which drops the Type field. That
-// leaves Tag as the sole filter, so open it as a chip instead of burying it in
-// a one-item add-filter menu.
+// A list scoped to one type gets `all` only, which drops the Type field and
+// leaves Tag as the sole filter: the bar rests on a "Filter by tag" trigger.
 const filterTabs = buildFilterTabs(entries);
 const topics = buildTopics(entries);
-const scoped = filterTabs.length === 1;
-const preselectField = scoped && topics.length > 0 ? 'tag' : undefined;
 ---
 
 {/* `grid-cols-1` is `minmax(0, 1fr)`: an implicit `auto` track would take
@@ -38,7 +35,6 @@ const preselectField = scoped && topics.length > 0 ? 'tag' : undefined;
           topics={topics}
           entries={entries.map(({ id, type, tags }) => ({ id, type, tags }))}
           resultLabel={resultLabel}
-          preselectField={preselectField}
           client:load
         />
 

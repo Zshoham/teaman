@@ -52,22 +52,41 @@ test.describe('section nav', () => {
   });
 
   for (const path of ['/notes/', '/references/', '/guides/', '/slides/']) {
-    test(`${path} opens with the tag filter ready and no add-filter menu`, async ({ page }) => {
+    test(`${path} rests on a compact tag trigger and no add-filter menu`, async ({ page }) => {
       await page.goto(path);
       const toolbar = page.locator('[data-filter-toolbar]');
-      await expect(toolbar.getByText('Tag', { exact: true })).toBeVisible();
-      await expect(toolbar.getByRole('button', { name: 'Select...' })).toBeVisible();
-      // The list is already scoped to one type, so neither the Type field nor
-      // an add-filter menu of one item has anything to offer.
+      await expect(toolbar.getByRole('button', { name: 'Filter by tag' })).toBeVisible();
+      // No rule until a value is picked, and the list is already scoped to
+      // one type, so neither a Type field nor an add-filter menu is offered.
+      await expect(toolbar.getByRole('button', { name: 'Remove Tag filter' })).toHaveCount(0);
       await expect(toolbar.getByText('Type', { exact: true })).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Filter', exact: true })).toHaveCount(0);
     });
   }
 
-  test('picking a tag on an index page filters the list', async ({ page }) => {
+  test('keyboard toggles the same tag twice without moving to another option', async ({ page }) => {
     await page.goto('/notes/');
+    await page.getByRole('button', { name: 'Filter by tag' }).click();
+    const input = page.getByRole('combobox', { name: 'Search tag' });
+    await input.press('ArrowDown');
+    await input.press('ArrowDown');
+    const active = page.getByRole('option').nth(1);
+    const label = await active.innerText();
+    await input.press('Enter');
+    await expect(active).toHaveText(label);
+    await expect(active).toHaveAttribute('aria-selected', 'true');
+    await input.press('Enter');
+    await expect(active).toHaveAttribute('aria-selected', 'false');
+    await expect.poll(() => new URL(page.url()).searchParams.has('tag')).toBe(false);
+  });
+
+  test('picking a tag on an index page filters the list and clearing returns to rest', async ({ page }) => {
+    await page.goto('/notes/');
+    const toolbar = page.locator('[data-filter-toolbar]');
     const total = await page.locator('[data-entry]').count();
-    await page.locator('[data-filter-toolbar]').getByRole('button', { name: 'Select...' }).click();
+    // The trigger opens the value picker directly.
+    await toolbar.getByRole('button', { name: 'Filter by tag' }).click();
+    await expect(page.getByPlaceholder('Search tag...')).toBeFocused();
 
     const option = page.getByRole('option').first();
     const label = (await option.textContent()) ?? '';
@@ -78,12 +97,20 @@ test.describe('section nav', () => {
     await option.click();
     await page.keyboard.press('Escape');
 
+    await expect(toolbar.getByRole('button', { name: 'Remove Tag filter' })).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: 'Filter by tag' })).toHaveCount(0);
+    await expect.poll(() => new URL(page.url()).searchParams.get('tag')).toBe(tag);
+
     const visible = page.locator('[data-entry]:not([hidden])');
     await expect(visible).toHaveCount(Math.min(expected, 10));
     expect(await visible.count()).toBeLessThan(total + 1);
     for (const el of await visible.all()) {
       expect((await el.getAttribute('data-tags'))?.split(' ')).toContain(tag);
     }
+
+    await toolbar.getByRole('button', { name: 'Remove Tag filter' }).click();
+    await expect(toolbar.getByRole('button', { name: 'Filter by tag' })).toBeFocused();
+    await expect.poll(() => new URL(page.url()).searchParams.has('tag')).toBe(false);
   });
 });
 

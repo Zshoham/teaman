@@ -1,4 +1,5 @@
 ---
+import { TagLink } from '@/components/TagLink';
 import { render } from 'astro:content';
 import { getPublished } from '../../lib/published';
 import Layout from '../../layouts/Layout.astro';
@@ -11,6 +12,8 @@ import { fmtDate } from '../../lib/format';
 import { readingTimeMeta, wordCount, wordMeta } from '../../lib/text';
 import { plural } from '../../lib/text';
 import { entryTitle } from '../../lib/entry-title.mjs';
+import SearchTitle from '../../components/search/SearchTitle.astro';
+import { SEARCH_BODY } from '../../lib/search-markup.mjs';
 
 export async function getStaticPaths() {
   const references = await getPublished('references');
@@ -42,6 +45,7 @@ const pdfHref = `${base}references/${reference.id}/reference.pdf`;
       <div class="min-w-0 max-w-[760px]">
         <header class="mb-10">
           <h1 class="reference-title doc-title m-0">{title}</h1>
+          <SearchTitle parts={[title]} />
           {reference.data.summary && (
             <p class="mt-4 max-w-[62ch] font-serif text-lg leading-relaxed text-muted-foreground text-pretty">
               {reference.data.summary}
@@ -61,13 +65,13 @@ const pdfHref = `${base}references/${reference.id}/reference.pdf`;
             {reference.data.date && reference.data.tags && reference.data.tags.length > 0 && <MetaDot />}
             {reference.data.tags && reference.data.tags.length > 0 && (
               <span class="inline-flex flex-wrap gap-2">
-                {reference.data.tags.map(tag => <span class="tracking-wide">#{tag}</span>)}
+                {reference.data.tags.map(tag => <TagLink type="reference" tag={tag} />)}
               </span>
             )}
           </DocMeta>
         </header>
 
-        <div id="reference-content" class="prose reference-prose">
+        <div id="reference-content" data-reading-content class="prose reference-prose" {...SEARCH_BODY}>
           <Content />
         </div>
       </div>
