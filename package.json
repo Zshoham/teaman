@@ -35,7 +35,7 @@
     "build:slides": "bun scripts/build-slides.mjs",
     "build:search": "bun scripts/build-search.mjs",
     "build:all": "bun bin/teaman.mjs build ./example --out public",
-    "typecheck": "bun --bun astro sync && bun ./node_modules/@typescript/native/bin/tsc --noEmit",
+    "typecheck": "bun --bun astro sync && bun check --no-script",
     "test": "bun --bun vitest run",
     "test:watch": "bun --bun vitest",
     "test:doctor": "bun --bun vitest doctor",
@@ -93,7 +93,6 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "@typescript/native": "npm:typescript@^7.1.2",
     "happy-dom": "^21.0.4",
     "saxes": "^6.0.0",
     "typescript": "^6.0.3",

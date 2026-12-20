@@ -30,7 +30,7 @@ bun run dev            # Astro dev server on the bundled example/ vault (fastest
 bun run build          # full prod build: astro → reference PDFs → slides → search  (build:all)
 bun run preview        # preview the production build
 bun run test           # vitest unit suite (on Bun; vitest `node` env)
-bun run typecheck      # astro sync + tsc --noEmit (repo is typecheck-clean; CI enforces it)
+bun run typecheck      # astro sync + bun check (repo is typecheck-clean; CI enforces it)
 bun run test:watch     # vitest watch
 bun run test:e2e       # Playwright e2e (auto-starts the dev server)
 bun run test:e2e:ui    # Playwright interactive UI
@@ -52,12 +52,13 @@ support Bun) while the site under test is built and served by Bun.
 `markdown-it/lib/token.mjs` (gone in 15), so Bun's hoisted install breaks
 deck builds with that combination. Keep the CLI and parser on the same release.
 
-TypeScript is intentionally installed side by side: `@typescript/native` provides
-the TypeScript 7 `tsc` binary used explicitly by `bun run typecheck`, while
-`typescript` stays on `^6.0.3` for Slidev/Twoslash tools that consume the legacy
-compiler API. Bun executes TypeScript without typechecking it; it replaces
-neither the CI checker nor that API. Invoke the native compiler by its package
-path to avoid relying on which version owns the shared `tsc` bin name.
+Type checking is Bun's built-in `bun check` (a port of TypeScript 7.1's
+checker, ~6x faster than `tsc` here), which needs no `typescript` package.
+`typescript` stays installed on `^6.0.3` only for the Slidev/Twoslash tools that
+consume the legacy compiler API — keep it on 6 (`bun update --latest` will
+propose 7).
+Bun executes TypeScript without typechecking it, so `bun run typecheck`
+(`--no-script` keeps it from running a project `check` script) is what CI runs.
 
 Run a single unit test file / pattern:
 ```sh
