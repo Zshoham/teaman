@@ -74,6 +74,50 @@ describe('themeAdaptSvg', () => {
 });
 
 describe('themeD2Svg', () => {
+  function animatedSvg(palette, attributes = '') {
+    return themeD2Svg(`<svg xmlns="http://www.w3.org/2000/svg" ${attributes}>
+      <svg data-d2-animation="d2-1">
+        <style>${palette}</style>
+        <defs><g class="d2-1">
+          <rect id="canvas" class=" fill-N7" stroke-width="0"/>
+          <rect id="box" class=" stroke-B1 fill-B6"/>
+        </g></defs>
+        <g class="d2-1"><use href="#canvas"/><use href="#box"/></g>
+        <g class="d2-1"><use href="#box"/></g>
+      </svg><g id="progress"/>
+    </svg>`);
+  }
+
+  it('removes shared canvases before marking copies and passes page paints to them', () => {
+    const svg = animatedSvg('.d2-1 .fill-B6{fill:#F7F8FE}.d2-1 .stroke-B1{stroke:#0D32B2}', 'data-teaman-palette="page"');
+    const { document } = new JSDOM(svg, { contentType: 'image/svg+xml' }).window;
+    expect(document.getElementById('canvas').localName).toBe('g');
+    expect(document.querySelector('use').getAttribute('href')).toBe('#canvas');
+    const scope = document.documentElement.getAttribute('class');
+    expect(document.getElementById('box').classList.contains(`${scope}-copy`)).toBe(true);
+    expect(svg).toContain(`.${scope}-copy.fill-B6{fill:var(--d2-fill-B6)}`);
+    expect(svg).toContain(`.${scope}-copy.stroke-B1{stroke:var(--d2-stroke-B1)}`);
+    expect(svg).toContain('--d2-fill-B6:color-mix(');
+    expect(svg).toContain('--d2-stroke-B1:currentColor');
+  });
+
+  it('shows only the last frame and hides playback controls without CSS', () => {
+    const svg = animatedSvg('');
+    const { document } = new JSDOM(svg, { contentType: 'image/svg+xml' }).window;
+    const frames = document.querySelectorAll('[data-d2-animation] > g');
+    expect(frames[0].getAttribute('display')).toBe('none');
+    expect(frames[1].hasAttribute('display')).toBe(false);
+    expect(document.getElementById('progress').getAttribute('display')).toBe('none');
+  });
+
+  it('passes short hex and named theme overrides to copied shapes', () => {
+    const svg = animatedSvg('.d2-1 .fill-B6{fill:#abc}' +
+      '@media screen and (prefers-color-scheme:dark){.d2-1 .fill-B6{fill:red}}');
+    expect(svg).toContain('.d2-1{--d2-fill-B6:#abc}');
+    expect(svg).toMatch(/:root\[data-theme="dark"\][^{}]+\{--d2-fill-B6:red\}/);
+    expect(svg).toContain('-copy.fill-B6{fill:var(--d2-fill-B6)}');
+  });
+
   it('connects the compiler dark palette to the site toggle and scopes all selectors', () => {
     const svg = themeD2Svg('<svg><svg class="d2-1"><style>.d2-1 .fill-N1{fill:#000;}@media screen and (prefers-color-scheme:dark){.d2-1 .fill-N1{fill:#eee;}.md,.appendix{color:white;}}</style></svg></svg>');
     expect(svg).toContain('.d2-1 .fill-N1{fill:#000;}');

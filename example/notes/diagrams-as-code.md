@@ -41,6 +41,22 @@ To choose a different layout, include `vars: { d2-config: { layout-engine: elk }
 in the fence (`dagre` is also available). Fences are self-contained; file imports
 are not loaded from the vault.
 
+### Animated steps
+
+Follow a note from draft to publication. Each step adds a connection to the
+previous board. The SVG loops on its own, with a short transition between
+boards and a progress bar below.
+
+```d2
+vars: { d2-config: { animate-interval: 2s; animate-duration: 400ms } }
+direction: right
+Draft -> Review
+steps: {
+  publish: { Review -> Published }
+  index: { Published -> Search }
+}
+```
+
 ## TikZ
 
 A fence with the `tikz` language runs through a WASM TeX engine — the same one

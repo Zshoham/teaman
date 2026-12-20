@@ -361,12 +361,15 @@ describe('reference PDF rendering', () => {
       '```',
       '',
       '```d2',
+      'vars: { d2-config: { animate-interval: 2s } }',
       'client -> server',
+      'steps: { store: { server -> database } }',
       '```',
     ].join('\n');
     try {
       const { typst: source } = await renderStandalone(body, { diagramCacheDir });
       expect(source.match(/#image\.decode/g)).toHaveLength(3);
+      expect(source).toContain('data-d2-animation');
       const pdf = createReferenceCompiler().pdf({ mainFileContent: source });
       expect(pdf.subarray(0, 4).toString()).toBe('%PDF');
     } finally {

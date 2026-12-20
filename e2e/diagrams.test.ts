@@ -91,7 +91,7 @@ test.describe('typst fences', () => {
 
 test('D2 compiles to visible SVG with architecture labels and geometry', async ({ page }) => {
   await page.goto(NOTE);
-  const svg = page.locator('.prose > .diagram-scroll > svg.d2-svg');
+  const svg = page.locator('.prose > .diagram-scroll > svg.d2-svg').first();
   await expect(svg).toBeVisible();
   await expect(svg).toContainText('Teaman');
   expect(await svg.locator('path').count()).toBeGreaterThan(0);
@@ -99,6 +99,72 @@ test('D2 compiles to visible SVG with architecture labels and geometry', async (
   await page.click('[data-theme-toggle]');
   await expect(svg).toBeVisible();
   await expect(svg).toContainText('Teaman');
+});
+
+test('D2 plays the whole sequence on screen and prints only the final board', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(NOTE);
+  const animation = page.locator('.prose svg[data-d2-animation]');
+  await expect(animation).toBeVisible();
+  const frames = animation.locator(':scope > g');
+  await expect(frames.first()).toContainText('Review');
+  await expect(frames.last()).toContainText('Search');
+  const progress = page.locator('rect[class^="d2-progress-"]');
+  await expect(progress).toHaveCSS('fill', await pageInk(page));
+  await expect(frames.first()).toHaveCSS('animation-play-state', 'running');
+  // Seek into each board's hold time so the test never races a transition.
+  const seek = (ms: number) => animation.evaluate((element, time) => {
+    for (const effect of element.getAnimations({ subtree: true })) {
+      effect.pause();
+      effect.currentTime = time;
+    }
+  }, ms);
+  await seek(1000);
+  await expect(frames.first()).toHaveCSS('clip-path', 'none');
+  await expect(frames.last()).toHaveCSS('clip-path', 'inset(50%)');
+  await seek(5000);
+  await expect(frames.first()).toHaveCSS('clip-path', 'inset(50%)');
+  await expect(frames.last()).toHaveCSS('clip-path', 'none');
+  await expect(frames.last()).toBeVisible();
+
+  // The first boxes are SVG <use> copies. Computed styles on their
+  // definitions can be correct even when the browser paints them white.
+  const image = await animation.screenshot();
+  const fills = await frames.last().evaluate(async (frame, png) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + png;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const bounds = (frame as SVGElement).ownerSVGElement!.getBoundingClientRect();
+    return Array.from(frame.querySelectorAll('.shape'), shape => {
+      const box = shape.getBoundingClientRect();
+      return Array.from(ctx.getImageData(box.left - bounds.left + 8, box.top - bounds.top + 8, 1, 1).data);
+    });
+  }, image.toString('base64'));
+  expect(fills).toHaveLength(4);
+  for (const fill of fills) expect(fill).toEqual(fills[3]);
+  expect(fills[3][0]).toBeLessThan(100);
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(frames.first()).toBeHidden();
+  await expect(frames.last()).toBeVisible();
+  await expect(frames.filter({ visible: true })).toHaveCount(1);
+  await expect(progress).toBeHidden();
+});
+
+test('D2 shows the final board when the reader prefers reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(NOTE);
+  const frames = page.locator('.prose svg[data-d2-animation] > g');
+  await expect(frames.filter({ visible: true })).toHaveCount(1);
+  await expect(frames.last()).toBeVisible();
+  await expect(frames.last()).toHaveCSS('animation-name', 'none');
+  await expect(frames.last()).toHaveCSS('clip-path', 'none');
+  await expect(page.locator('rect[class^="d2-progress-"]')).toBeHidden();
 });
 
 for (const [language, paint, property] of [
@@ -111,7 +177,7 @@ for (const [language, paint, property] of [
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.addInitScript(() => localStorage.setItem('vault-theme', 'light'));
     await page.goto(NOTE);
-    const svg = page.locator(`.prose > .diagram-scroll > svg.${language}-svg`);
+    const svg = page.locator(`.prose > .diagram-scroll > svg.${language}-svg`).first();
     await expect(svg).toBeVisible();
     const target = svg.locator(paint).first();
     const color = () => target.evaluate((element, prop) => getComputedStyle(element).getPropertyValue(prop), property);
@@ -135,7 +201,7 @@ for (const [language, paint, property] of [
 
   test(`${language} SVG follows system preference when viewed on its own`, async ({ page }) => {
     await page.goto(NOTE);
-    const svg = page.locator(`.prose > .diagram-scroll > svg.${language}-svg`);
+    const svg = page.locator(`.prose > .diagram-scroll > svg.${language}-svg`).first();
     await expect(svg).toBeVisible();
     const markup = await svg.evaluate(element => new XMLSerializer().serializeToString(element));
     await page.emulateMedia({ colorScheme: 'light' });

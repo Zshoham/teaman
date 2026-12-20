@@ -52,9 +52,15 @@ const PAGE_PALETTE = new Map([
  * custom properties and keeps D2's literal light palette, as print does. A
  * standalone copy (a Confluence attachment) follows the OS like the others. */
 function pagePaletteSvg(svg, scope) {
-  const withoutCanvas = svg.replace(/<rect\b(?=[^>]*\bclass="\s*fill-N7")(?=[^>]*\bstroke-width="0")[^>]*>/, '');
+  // Animated boards each have a canvas. Keep shared definitions addressable
+  // by the transition frames' <use> elements, but leave them empty.
+  const withoutCanvas = svg.replace(/<rect\b(?=[^>]*\bclass="\s*fill-N7")(?=[^>]*\bstroke-width="0")[^>]*>/g, rect => {
+    const id = rect.match(/\bid="[^"]+"/)?.[0];
+    return id ? `<g ${id}/>` : '';
+  });
+  const drawing = themeD2Copies(withoutCanvas, scope);
   const rules = [];
-  for (const [, css] of withoutCanvas.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
+  for (const [, css] of drawing.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)) {
     for (const [, selectors, declarations] of css.matchAll(/([^{}]+)\{([^{}]*#[0-9a-f]{6}[^{}]*)\}/gi)) {
       const page = declarations.replace(/#[0-9a-f]{6}\b/gi, hex => PAGE_PALETTE.get(hex.toUpperCase()) ?? hex);
       rules.push(`${scopedSelectors(`.${scope}`, selectors)}{${page}}`);
@@ -63,7 +69,53 @@ function pagePaletteSvg(svg, scope) {
   const style = `<style>@media screen{${rules.join('')}}` +
     `svg.${scope}:root{color:#0A0F25;}` +
     `@media screen and (prefers-color-scheme:dark){svg.${scope}:root{color:#eee;--background:#181818;}}</style>`;
-  return withoutCanvas.replace(/<\/svg>\s*$/, `${style}</svg>`);
+  return drawing.replace(/<\/svg>\s*$/, `${style}</svg>`);
+}
+
+// A <use> copy has its own shadow tree. Selectors that depend on the
+// surrounding SVG cannot reach into it, but the copy inherits CSS variables.
+// Mirror D2's palette on the enclosing board so the same theme passes below
+// update both ordinary shapes and copies. Keep the flat selectors local to
+// this diagram and the literal paints intact for print and Typst.
+function themeD2Copies(svg, scope) {
+  if (!svg.includes('data-d2-animation=') || !svg.includes('<use ')) return svg;
+  const paints = new Map();
+  const palette = svg.replace(
+    /(\.d2-\d+) \.((fill|stroke)-[A-Z]+\d+)\{\3:([^;{}]+);?\}/g,
+    (rule, board, token, property, color) => {
+      // D2 emits the light palette first and omits literal SVG paints
+      // for overrides. Keep that first value for print as well.
+      if (!paints.has(token)) {
+        const selector = `.${scope}-copy.${token}`;
+        paints.set(token, `${selector}{${property}:${color}}@media screen{${selector}{${property}:var(--d2-${token})}}`);
+      }
+      return `${rule}${board}{--d2-${token}:${color}}`;
+    },
+  );
+  const marked = palette.replace(/<defs>[\s\S]*?<\/defs>/g, defs =>
+    defs.replace(/class="([^"]*\b(?:fill|stroke)-[A-Z]+\d+[^"]*)"/g, `class="$1 ${scope}-copy"`));
+  return marked.replace(/<\/svg>\s*$/, `<style>${[...paints.values()].join('')}</style></svg>`);
+}
+
+// Static SVG readers may ignore stylesheets entirely. Hide earlier frames
+// and the outer playback controls with SVG attributes, then restore them
+// only on screens that can play the animation and allow motion.
+function d2Playback(svg, scope) {
+  if (!svg.includes('data-d2-animation=')) return svg;
+  const dom = svgWindow();
+  const doc = new dom.DOMParser().parseFromString(svg, 'image/svg+xml');
+  const frames = [...doc.querySelectorAll('[data-d2-animation] > g')];
+  if (!frames.length) return svg;
+  const root = doc.documentElement;
+  for (const group of [...frames.slice(0, -1), ...root.querySelectorAll(':scope > g')]) {
+    group.setAttribute('display', 'none');
+  }
+  const style = doc.createElementNS(root.namespaceURI, 'style');
+  style.textContent = `@media screen and (prefers-reduced-motion:no-preference){` +
+    `@supports (animation-name:d2){.${scope} [data-d2-animation]>g,.${scope}>g{display:inline}}}` +
+    `@media print,(prefers-reduced-motion:reduce){.${scope} *{animation:none!important}}`;
+  root.append(style);
+  return new dom.XMLSerializer().serializeToString(root);
 }
 
 /** D2 supplies coordinated light/dark palettes as flat rules in a media query.
@@ -72,13 +124,13 @@ function pagePaletteSvg(svg, scope) {
 export function themeD2Svg(svg) {
   const scope = themeScope(svg);
   if (/^\s*<svg\b[^>]*\sdata-teaman-palette="page"/.test(svg)) {
-    return withSvgClass(pagePaletteSvg(svg, scope), [scope]);
+    return withSvgClass(d2Playback(pagePaletteSvg(svg, scope), scope), [scope]);
   }
-  const themed = svg.replace(
+  const themed = themeD2Copies(svg, scope).replace(
     /@media screen and \(prefers-color-scheme:\s*dark\)\{((?:[^{}]|\{[^{}]*\})*)\}/g,
     (_, rules) => darkRules(scope, rules),
   );
-  return withSvgClass(themed, [scope]);
+  return withSvgClass(d2Playback(themed, scope), [scope]);
 }
 
 let window;

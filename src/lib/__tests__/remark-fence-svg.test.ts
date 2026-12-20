@@ -136,6 +136,29 @@ describe('real compilers', () => {
     expect(node.value).toMatch(/\.fill-N1\{fill:#0A0F25;?\}/);
   }, 30_000);
 
+  it('d2: a positive interval exports every board and respects progress options', async () => {
+    const node = await compile('d2', [
+      'vars: { d2-config: { animate-interval: 1500ms; animate-progress: false } }',
+      'client -> server',
+      'steps: { store: { server -> database } }',
+    ].join('\n'));
+    expect(node.value).toContain('>database</text>');
+    expect(node.value).toContain('data-d2-animation=');
+    expect(node.value).toContain('3000ms steps(1,end) infinite');
+    expect(node.value).not.toContain('d2-progress-');
+    expect(node.value).not.toMatch(/<rect\b[^>]*class="\s*fill-N7"[^>]*stroke-width="0"/);
+  }, 30_000);
+
+  it('d2: without playback, renders only the root and keeps animated connections', async () => {
+    const node = await compile('d2', [
+      'client -> server: { style.animated: true }',
+      'steps: { store: { server -> database } }',
+    ].join('\n'));
+    expect(node.value).toContain('animated-connection');
+    expect(node.value).not.toContain('data-d2-animation=');
+    expect(node.value).not.toContain('>database</text>');
+  }, 30_000);
+
   it('d2: a chosen light theme keeps D2 palettes, with the default dark one', async () => {
     vi.stubGlobal('window', {});
     try {

@@ -206,6 +206,27 @@ It shares the diagram cache and visible error fallback above,
 and works in reference PDFs and as SVG attachments in Confluence sync.
 Fences are self-contained: imports from vault files are not supported.
 
+To [animate D2 boards](https://www.d2lang.com/tour/animation/), set a positive
+`animate-interval` inside the fence. The SVG loops through the boards (steps,
+scenarios, and layers) without client-side JavaScript. For example, this shows
+the request first, then adds the database connection after two seconds.
+
+```d2
+vars: { d2-config: { animate-interval: 2s; animate-duration: 400ms } }
+client -> server
+steps: {
+  store: { server -> database }
+}
+```
+
+`animate-duration` sets the transition time. Set `animate-progress: false`
+to hide the progress bar. Print, reference PDFs, and static SVG viewers show
+the final board. Readers who prefer reduced motion also see the final board.
+With an explicit D2 theme, each board has its own background size. If the
+diagram grows, the page background may show around the smaller boards.
+For motion on a single board, use `client -> server: { style.animated: true }`
+without an interval.
+
 ## Commands
 
 | Command | What it does |
